@@ -12,6 +12,7 @@ import {
 } from '../redux/actions/uiActions'
 import { deleteProduct } from '../api'
 import { FREE_DELIVERY_THRESHOLD } from '../data/products'
+import canManageProduct from '../utils/productPermissions'
 import formatDzd from '../utils/formatDzd'
 import Rating from './Rating'
 import { CartIcon, EditIcon, HeartIcon, MinusIcon, PlusIcon, TrashIcon, XIcon } from './Icons'
@@ -20,6 +21,8 @@ export default function ProductModal() {
   const dispatch = useDispatch()
   const product = useSelector((state) => state.ui.product)
   const token = useSelector((state) => state.auth.token)
+  const user = useSelector((state) => state.auth.user)
+  const canManage = token && canManageProduct(user, product)
   const qtyInCart = useSelector(
     (state) => state.cart.items.find((item) => item.id === product?.id)?.qty ?? 0,
   )
@@ -124,7 +127,9 @@ export default function ProductModal() {
 
         <div className="modal-info">
           <p className="modal-cat">
-            {product.sub || product.category} · {product.category}
+            {product.sub && product.sub !== product.category
+              ? `${product.sub} · ${product.category}`
+              : product.category}
           </p>
           <h2>{product.title}</h2>
           <Rating rating={product.rating} reviews={product.reviews} />
@@ -187,7 +192,7 @@ export default function ProductModal() {
             </button>
           </div>
 
-          {token && (
+          {canManage && (
             <div className="modal-admin-row">
               <button type="button" className="btn ghost small" onClick={handleEdit}>
                 <EditIcon /> Edit product

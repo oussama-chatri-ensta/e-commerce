@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { authFailure, authStart, authSuccess } from '../redux/actions/authActions'
 import { closeAuthModal, showToast } from '../redux/actions/uiActions'
 import { loginUser, registerUser } from '../api'
+import logo from '../assets/logo.svg'
 import { XIcon } from './Icons'
 
 export default function AuthModal() {
@@ -39,17 +40,24 @@ export default function AuthModal() {
     try {
       if (mode === 'login') {
         const res = await loginUser(email, password)
-        const user = res.user || { name: email.split('@')[0], email }
+        const user = res.user || { name: email.split('@')[0], email, role: 'user' }
         dispatch(authSuccess(res.token, user))
         dispatch(showToast(`Welcome back, ${user.name}!`))
         dispatch(closeAuthModal())
       } else {
-        await registerUser(name, email, password)
-        // Automatically log in after registration
-        const loginRes = await loginUser(email, password)
-        const user = loginRes.user || { name, email }
-        dispatch(authSuccess(loginRes.token, user))
-        dispatch(showToast(`Account created! Welcome, ${user.name}`))
+        const res = await registerUser(name, email, password)
+
+        if (res.token) {
+          const user = res.user || { name, email, role: 'user' }
+          dispatch(authSuccess(res.token, user))
+          dispatch(showToast(`Account created! Welcome, ${user.name}`))
+        } else {
+          const loginRes = await loginUser(email, password)
+          const user = loginRes.user || { name, email, role: 'user' }
+          dispatch(authSuccess(loginRes.token, user))
+          dispatch(showToast(`Account created! Welcome, ${user.name}`))
+        }
+
         dispatch(closeAuthModal())
       }
     } catch (err) {
@@ -85,6 +93,7 @@ export default function AuthModal() {
         </button>
 
         <div className="auth-form-wrap">
+          <img className="auth-logo" src={logo} alt="SouqDZ" />
           <div className="auth-head">
             <h2>{mode === 'login' ? 'Welcome back' : 'Create an account'}</h2>
             <p>

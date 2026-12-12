@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "SouqDZ",
+    "slug": "souqdz-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#f6f4ef"
+    },
+    "scheme": "souqdz",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#f6f4ef",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.souqdz.app"
+    },
+    "android": {
+      "package": "com.souqdz.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#f6f4ef",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font"
+    ]
+  }
+}

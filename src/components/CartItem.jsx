@@ -1,11 +1,6 @@
-import { useDispatch, useSelector } from 'react-redux'
-import { openProduct, showToast } from '../redux/actions/uiActions'
-import {
-  addToCart,
-  clearCart,
-  removeFromCart,
-  setQty,
-} from '../redux/actions/cartActions'
+import { useDispatch } from 'react-redux'
+import { closeCart, openProduct, showToast } from '../redux/actions/uiActions'
+import { removeFromCart, setQty } from '../redux/actions/cartActions'
 import formatDzd from '../utils/formatDzd'
 import { MinusIcon, PlusIcon, TrashIcon } from './Icons'
 

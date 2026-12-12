@@ -1,7 +1,15 @@
 import 'dotenv/config'
+import bcrypt from 'bcryptjs'
 import mongoose from 'mongoose'
 import { connectDb } from './config/db.js'
+import Order from './models/Order.js'
 import Product from './models/Product.js'
+import User from './models/User.js'
+
+const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@souqdz.dz'
+const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin@123'
+const sellerEmail = process.env.SEED_USER_EMAIL || 'seller@souqdz.dz'
+const sellerPassword = process.env.SEED_USER_PASSWORD || 'Seller@123'
 
 const products = [
   {
@@ -106,11 +114,106 @@ const products = [
   },
 ]
 
+async function upsertUser(name, email, password, role) {
+  const passwordHash = await bcrypt.hash(password, 10)
+
+  return User.findOneAndUpdate(
+    { email },
+    { name, email, passwordHash, role },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  )
+}
+
 async function seed() {
   await connectDb()
+
+  const admin = await upsertUser('SouqDZ Admin', adminEmail, adminPassword, 'admin')
+  const seller = await upsertUser('Demo Seller', sellerEmail, sellerPassword, 'user')
+
   await Product.deleteMany()
-  await Product.insertMany(products)
-  console.log(`Seeded ${products.length} products`)
+  await Order.deleteMany()
+
+  const inserted = await Product.insertMany(
+    products.map((product, index) => ({
+      ...product,
+      owner: index % 2 === 0 ? admin._id : seller._id,
+    })),
+  )
+
+  const adminProduct = inserted[0]
+  const sellerProduct = inserted[1]
+
+  if (adminProduct && sellerProduct) {
+    await Order.create([
+      {
+        buyer: seller._id,
+        buyerName: seller.name,
+        buyerEmail: seller.email,
+        seller: admin._id,
+        items: [
+          {
+            product: adminProduct._id,
+            name: adminProduct.name,
+            price: adminProduct.price,
+            qty: 1,
+            imageUrl: adminProduct.imageUrl,
+          },
+        ],
+        delivery: {
+          fullName: 'Demo Seller',
+          phone: '0550 12 34 56',
+          wilaya: 'Alger',
+          city: 'Bab Ezzouar',
+          address: '12 Rue des Oliviers, building B',
+          notes: 'Please call before delivery',
+        },
+        subtotal: adminProduct.price,
+        deliveryFee: 0,
+        total: adminProduct.price,
+        status: 'pending',
+      },
+      {
+        buyer: admin._id,
+        buyerName: admin.name,
+        buyerEmail: admin.email,
+        seller: seller._id,
+        items: [
+          {
+            product: sellerProduct._id,
+            name: sellerProduct.name,
+            price: sellerProduct.price,
+            qty: 1,
+            imageUrl: sellerProduct.imageUrl,
+          },
+        ],
+        delivery: {
+          fullName: 'SouqDZ Admin',
+          phone: '0661 98 76 54',
+          wilaya: 'Oran',
+          city: 'Es Senia',
+          address: '05 Boulevard de la Soummam',
+          notes: '',
+        },
+        subtotal: sellerProduct.price,
+        deliveryFee: 0,
+        total: sellerProduct.price,
+        status: 'confirmed',
+      },
+    ])
+
+    await Product.updateOne(
+      { _id: adminProduct._id },
+      { $inc: { stock: -1 } },
+    )
+    await Product.updateOne(
+      { _id: sellerProduct._id },
+      { $inc: { stock: -1 } },
+    )
+  }
+
+  console.log(`Seeded ${products.length} products and 2 sample orders`)
+  console.log(`Admin account:  ${adminEmail} / ${adminPassword}`)
+  console.log(`Seller account: ${sellerEmail} / ${sellerPassword}`)
   await mongoose.disconnect()
 }
 

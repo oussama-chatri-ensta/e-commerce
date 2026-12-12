@@ -32,6 +32,11 @@ const productSchema = new mongoose.Schema(
       required: [true, 'Stock is required'],
       min: [0, 'Stock cannot be negative'],
     },
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      index: true,
+    },
   },
   { timestamps: true },
 )

@@ -1,12 +1,4 @@
-// Catalogue data for SouqDZ. Product names, photos and listings are
-// adapted from the free dummyjson.com sample store so the UI works without a
-// real backend (several extra product photos come from Wikimedia Commons,
-// resized through their thumbnail API, used under their open licences).
-// All prices are realistic Algerian market prices in DZD,
-// researched in October 2026 from local listings (Ouedkniss, DZ online
-// shops) and brand retail lists converted at the parallel-market rate
-// (~240 DA/USD, ~276 DA/EUR). Ratings and stock come from the sample data
-// and the free-delivery threshold lives in CartDrawer.jsx.
+// Sample products used by the hero showcase.
 export const STORE_NAME = 'SouqDZ'
 export const FREE_DELIVERY_THRESHOLD = 15000 // DZD
 

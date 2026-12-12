@@ -1,16 +1,3 @@
-export function SouqMark(props) {
-  return (
-    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" {...props}>
-      <path
-        d="M15 22h34l-2.4 24.5A8.2 8.2 0 0 1 38.5 55h-13a8.2 8.2 0 0 1-8.1-8.5Zm10.5 33V36.5C25.5 30 28.5 26 32 26s6.5 4 6.5 10.5V55Z"
-        fill="currentColor"
-        fillRule="evenodd"
-      />
-      <path d="M24 22v-3c0-5 3.4-8.2 8-8.2s8 3.2 8 8.2v3" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-    </svg>
-  )
-}
-
 export function SearchIcon(props) {  return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="1em" height="1em" {...props}>
       <circle cx="11" cy="11" r="7" />
@@ -171,6 +158,16 @@ export function UserIcon(props) {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="1em" height="1em" {...props}>
       <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
       <circle cx="12" cy="7" r="4" />
+    </svg>
+  )
+}
+
+export function PackageIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="1em" height="1em" {...props}>
+      <path d="M12 3 3 7.5v9L12 21l9-4.5v-9Z" />
+      <path d="m3 7.5 9 4.5 9-4.5" />
+      <path d="M12 12v9" />
     </svg>
   )
 }

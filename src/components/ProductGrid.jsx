@@ -29,7 +29,7 @@ export default function ProductGrid() {
   }
 
   useEffect(() => {
-    // Only load if items haven't been fetched yet
+    // Only load products when the store is still empty.
     if (allProducts.length === 0 && !error) {
       load()
     }

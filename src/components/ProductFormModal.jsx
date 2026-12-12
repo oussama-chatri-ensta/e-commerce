@@ -4,6 +4,7 @@ import { addProductSuccess, updateProductSuccess } from '../redux/actions/produc
 import { closeProductForm, showToast } from '../redux/actions/uiActions'
 import { createProduct, updateProduct } from '../api'
 import { CATEGORIES } from '../data/products'
+import canManageProduct from '../utils/productPermissions'
 import { XIcon } from './Icons'
 
 export default function ProductFormModal() {
@@ -11,6 +12,7 @@ export default function ProductFormModal() {
   const open = useSelector((state) => state.ui.productFormOpen)
   const editing = useSelector((state) => state.ui.editingProduct)
   const token = useSelector((state) => state.auth.token)
+  const user = useSelector((state) => state.auth.user)
 
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -55,6 +57,16 @@ export default function ProductFormModal() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+
+    if (!token) {
+      setError('Please sign in before saving a product')
+      return
+    }
+
+    if (editing && !canManageProduct(user, editing)) {
+      setError('You can only edit products you published')
+      return
+    }
 
     const numPrice = Number(price)
     const numStock = Number(stock)

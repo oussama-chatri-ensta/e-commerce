@@ -15,6 +15,10 @@ import {
   CLOSE_AUTH_MODAL,
   OPEN_PRODUCT_FORM,
   CLOSE_PRODUCT_FORM,
+  OPEN_CHECKOUT,
+  CLOSE_CHECKOUT,
+  OPEN_ORDERS,
+  CLOSE_ORDERS,
 } from '../actionTypes'
 
 export const defaultUiState = {
@@ -27,6 +31,8 @@ export const defaultUiState = {
   authModalOpen: false,
   productFormOpen: false,
   editingProduct: null,
+  checkoutOpen: false,
+  ordersOpen: false,
   product: null,
   toast: null,
 }
@@ -57,6 +63,14 @@ function uiReducer(state = defaultUiState, action) {
       return { ...state, productFormOpen: true, editingProduct: action.product || null }
     case CLOSE_PRODUCT_FORM:
       return { ...state, productFormOpen: false, editingProduct: null }
+    case OPEN_CHECKOUT:
+      return { ...state, checkoutOpen: true }
+    case CLOSE_CHECKOUT:
+      return { ...state, checkoutOpen: false }
+    case OPEN_ORDERS:
+      return { ...state, ordersOpen: true }
+    case CLOSE_ORDERS:
+      return { ...state, ordersOpen: false }
     case SHOW_TOAST:
       return { ...state, toast: { id: action.id, message: action.message, toastType: action.toastType } }
     case HIDE_TOAST:

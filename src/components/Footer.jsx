@@ -1,7 +1,8 @@
 import { useDispatch } from 'react-redux'
 import { CATEGORIES, STORE_NAME } from '../data/products'
 import { setCategory } from '../redux/actions/uiActions'
-import { HeartIcon, SouqMark } from './Icons'
+import logo from '../assets/logo.svg'
+import { HeartIcon } from './Icons'
 
 export default function Footer() {
   const dispatch = useDispatch()
@@ -11,7 +12,7 @@ export default function Footer() {
       <div className="container footer-grid">
         <div className="footer-brand">
           <p className="logo footer-logo">
-            <SouqMark width={24} height={24} />
+            <img className="footer-logo-mark" src={logo} alt="" />
             <span>Souq<span className="logo-dz">DZ</span></span>
           </p>
           <p>

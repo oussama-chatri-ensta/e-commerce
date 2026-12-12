@@ -4,6 +4,11 @@ const API_BASE = rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`
 
 function normalizeProduct(p) {
   if (!p) return null
+  const ownerId =
+    p.owner && typeof p.owner === 'object'
+      ? p.owner._id || p.owner.id
+      : p.owner
+
   return {
     ...p,
     id: p._id || p.id,
@@ -11,6 +16,7 @@ function normalizeProduct(p) {
     thumbnail: p.imageUrl || p.thumbnail,
     images: p.imageUrl ? [p.imageUrl] : (p.images || []),
     sub: p.category || p.sub || '',
+    owner: ownerId || null,
     rating: p.rating || 4.2,
     reviews: p.reviews || 14,
   }
@@ -28,7 +34,9 @@ async function request(endpoint, options = {}) {
 
   if (!res.ok) {
     const errorMsg = data.message || `Request failed (${res.status})`
-    throw new Error(errorMsg)
+    const error = new Error(errorMsg)
+    error.status = res.status
+    throw error
   }
 
   return data
@@ -75,5 +83,39 @@ export async function registerUser(name, email, password) {
   return await request('/auth/register', {
     method: 'POST',
     body: JSON.stringify({ name, email, password }),
+  })
+}
+
+export async function fetchMe(token) {
+  return await request('/auth/me', {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+export async function createOrder(items, delivery, token) {
+  return await request('/orders', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ items, delivery }),
+  })
+}
+
+export async function fetchMyOrders(token) {
+  return await request('/orders/mine', {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+export async function fetchSellerOrders(token) {
+  return await request('/orders/seller', {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+export async function updateOrderStatus(id, status, token) {
+  return await request(`/orders/${id}/status`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ status }),
   })
 }

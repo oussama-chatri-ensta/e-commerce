@@ -5,6 +5,7 @@ import { toggleFavorite } from '../redux/actions/favoritesActions'
 import { deleteProductSuccess } from '../redux/actions/productsActions'
 import { openProduct, openProductForm, showToast } from '../redux/actions/uiActions'
 import { deleteProduct } from '../api'
+import canManageProduct from '../utils/productPermissions'
 import formatDzd from '../utils/formatDzd'
 import Rating from './Rating'
 import { CartIcon, EditIcon, HeartIcon, TrashIcon } from './Icons'
@@ -13,6 +14,8 @@ export default function ProductCard({ product }) {
   const dispatch = useDispatch()
   const saved = useSelector((state) => state.favorites.includes(product.id))
   const token = useSelector((state) => state.auth.token)
+  const user = useSelector((state) => state.auth.user)
+  const canManage = token && canManageProduct(user, product)
   const cardRef = useRef(null)
 
   const handleTilt = (e) => {
@@ -95,7 +98,7 @@ export default function ProductCard({ product }) {
           {soldOut && <span className="flag out">Sold out</span>}
         </div>
 
-        {token && (
+        {canManage && (
           <div className="card-admin-actions">
             <button
               type="button"

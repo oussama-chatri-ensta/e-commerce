@@ -1,7 +1,12 @@
 import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { clearCart } from '../redux/actions/cartActions'
-import { closeCart, closeProduct, showToast } from '../redux/actions/uiActions'
+import {
+  closeCart,
+  openAuthModal,
+  openCheckout,
+  showToast,
+} from '../redux/actions/uiActions'
 import { FREE_DELIVERY_THRESHOLD } from '../data/products'
 import formatDzd from '../utils/formatDzd'
 import CartItem from './CartItem'
@@ -11,6 +16,7 @@ export default function CartDrawer() {
   const dispatch = useDispatch()
   const open = useSelector((state) => state.ui.cartOpen)
   const items = useSelector((state) => state.cart.items)
+  const token = useSelector((state) => state.auth.token)
 
   const count = items.reduce((total, item) => total + item.qty, 0)
   const subtotal = items.reduce((total, item) => total + item.price * item.qty, 0)
@@ -30,10 +36,15 @@ export default function CartDrawer() {
   if (!open) return null
 
   const handleCheckout = () => {
-    dispatch(clearCart())
-    dispatch(closeProduct())
+    if (!token) {
+      dispatch(closeCart())
+      dispatch(openAuthModal())
+      dispatch(showToast('Sign in to place your order', 'info'))
+      return
+    }
+
     dispatch(closeCart())
-    dispatch(showToast('Order placed — pay cash on delivery. Thank you!'))
+    dispatch(openCheckout())
   }
 
   return (

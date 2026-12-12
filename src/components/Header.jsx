@@ -1,9 +1,11 @@
 import { useDispatch, useSelector } from 'react-redux'
 import { STORE_NAME } from '../data/products'
+import logo from '../assets/logo.svg'
 import {
   openAuthModal,
   openCart,
   openFavorites,
+  openOrders,
   openProductForm,
   setSearch,
   showToast,
@@ -11,10 +13,10 @@ import {
 } from '../redux/actions/uiActions'
 import { logout } from '../redux/actions/authActions'
 import {
-  SouqMark,
   HeartIcon,
   MoonIcon,
   SearchIcon,
+  PackageIcon,
   SunIcon,
   CartIcon,
   UserIcon,
@@ -42,7 +44,7 @@ export default function Header() {
       <div className="container header-row">
         <a className="logo" href="#catalog" aria-label={`${STORE_NAME} home`}>
           <span className="logo-badge" aria-hidden="true">
-            <SouqMark width={20} height={20} />
+            <img className="logo-mark" src={logo} alt="" />
           </span>
           <span className="logo-name">
             Souq<span className="logo-dz">DZ</span>
@@ -75,8 +77,21 @@ export default function Header() {
               </button>
               <div className="user-pill" title={`Signed in as ${user?.email || ''}`}>
                 <UserIcon />
-                <span>{user?.name ? user.name.split(' ')[0] : 'Admin'}</span>
+                <span>
+                  {user?.role === 'admin'
+                    ? 'Admin'
+                    : user?.name?.split(' ')[0] || 'Account'}
+                </span>
               </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => dispatch(openOrders())}
+                aria-label="My orders"
+                title="My orders and requests received"
+              >
+                <PackageIcon />
+              </button>
               <button
                 type="button"
                 className="btn-logout"

@@ -15,6 +15,10 @@ import {
   CLOSE_AUTH_MODAL,
   OPEN_PRODUCT_FORM,
   CLOSE_PRODUCT_FORM,
+  OPEN_CHECKOUT,
+  CLOSE_CHECKOUT,
+  OPEN_ORDERS,
+  CLOSE_ORDERS,
 } from '../actionTypes'
 
 let toastId = 0
@@ -46,6 +50,14 @@ export const closeAuthModal = () => ({ type: CLOSE_AUTH_MODAL })
 export const openProductForm = (product = null) => ({ type: OPEN_PRODUCT_FORM, product })
 
 export const closeProductForm = () => ({ type: CLOSE_PRODUCT_FORM })
+
+export const openCheckout = () => ({ type: OPEN_CHECKOUT })
+
+export const closeCheckout = () => ({ type: CLOSE_CHECKOUT })
+
+export const openOrders = () => ({ type: OPEN_ORDERS })
+
+export const closeOrders = () => ({ type: CLOSE_ORDERS })
 
 export const showToast = (message, toastType = 'success') => ({
   type: SHOW_TOAST,
