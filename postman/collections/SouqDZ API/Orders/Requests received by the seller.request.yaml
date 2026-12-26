@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/api/orders/seller"
+method: GET
+headers:
+  Authorization: Bearer {{sellerToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      const orders = pm.response.json();
+      const orderId = pm.collectionVariables.get('orderId');
+      pm.test('seller receives the order with buyer delivery data', () => {
+        const order = Array.isArray(orders) ? orders.find((item) => item._id === orderId) : null;
+        pm.expect(order, 'new order should be listed for the seller').to.be.an('object');
+        pm.expect(order.delivery).to.include({
+          fullName: 'Other User',
+          phone: '0550 12 34 56',
+          wilaya: 'Alger',
+          city: 'Bab Ezzouar',
+        });
+        pm.expect(order.buyerEmail).to.eql(pm.collectionVariables.get('secondUserEmail'));
+      });
+    language: text/javascript
+order: 4000

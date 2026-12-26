@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Other User",
+      "email": "{{secondUserEmail}}",
+      "password": "Other@123"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set('secondUserEmail', 'wamd.buyer.' + Date.now() + '@example.com');
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      const payload = pm.response.json();
+      pm.collectionVariables.set('secondToken', payload.token || '');
+      pm.test('buyer JWT is returned', () => pm.expect(payload.token).to.be.a('string'));
+    language: text/javascript
+order: 3000

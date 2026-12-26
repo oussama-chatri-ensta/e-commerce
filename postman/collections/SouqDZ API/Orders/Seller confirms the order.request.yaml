@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/orders/{{orderId}}/status"
+method: PATCH
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{sellerToken}}
+body:
+  type: text
+  content: |-
+    {
+      "status": "confirmed"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      pm.test('order status is confirmed', () => {
+        pm.expect(pm.response.json().status).to.eql('confirmed');
+      });
+    language: text/javascript
+order: 5000

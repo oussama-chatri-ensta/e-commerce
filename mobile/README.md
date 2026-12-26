@@ -5,7 +5,8 @@ React Native (Expo) version of the SouqDZ e-commerce application built for WAMD 
 **Student:** Oussama Chatri  
 **School:** Higher National School of Advanced Technologies (ENSTA)  
 **Module:** Web and Mobile Development (WAMD)  
-**Supervised by:** Dr. S. SENHADJI
+**Supervised by:** Dr. S. SENHADJI  
+**Repository:** https://github.com/oussama-chatri-ensta/e-commerce (`mobile/` folder)
 
 ## Application description
 

@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/orders/{{orderId}}/status"
+method: PATCH
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{secondToken}}
+body:
+  type: text
+  content: |-
+    {
+      "status": "shipped"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 403', () => pm.response.to.have.status(403));
+      pm.test('ownership error message is returned', () => {
+        pm.expect(pm.response.json().message).to.eql('This order does not belong to you');
+      });
+    language: text/javascript
+order: 6000

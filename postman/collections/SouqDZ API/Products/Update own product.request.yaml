@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products/{{productId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "name": "Postman Test Product Updated",
+      "description": "Updated from the SouqDZ Postman collection.",
+      "price": 5000,
+      "category": "Electronics",
+      "imageUrl": "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp",
+      "stock": 10
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      const product = pm.response.json();
+      pm.test('changes are persisted', () => {
+        pm.expect(product.name).to.eql('Postman Test Product Updated');
+        pm.expect(product.price).to.eql(5000);
+        pm.expect(product.stock).to.eql(10);
+      });
+    language: text/javascript
+order: 4000

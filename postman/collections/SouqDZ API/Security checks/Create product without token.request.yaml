@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Postman Test Product",
+      "description": "Created from the SouqDZ Postman collection.",
+      "price": 4500,
+      "category": "Electronics",
+      "imageUrl": "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp",
+      "stock": 12
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 401', () => pm.response.to.have.status(401));
+      pm.test('authentication message is returned', () => {
+        pm.expect(pm.response.json().message).to.eql('Authentication required');
+      });
+    language: text/javascript
+order: 1000

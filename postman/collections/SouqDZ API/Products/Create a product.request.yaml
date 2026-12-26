@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "name": "Postman Test Product",
+      "description": "Created from the SouqDZ Postman collection.",
+      "price": 4500,
+      "category": "Electronics",
+      "imageUrl": "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp",
+      "stock": 12
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      const product = pm.response.json();
+      pm.collectionVariables.set('productId', product._id || '');
+      pm.test('product id and owner are set', () => {
+        pm.expect(product._id).to.be.a('string');
+        pm.expect(product.owner).to.be.a('string');
+      });
+    language: text/javascript
+order: 2000

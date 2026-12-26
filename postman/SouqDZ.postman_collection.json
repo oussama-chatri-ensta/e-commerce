@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "SouqDZ API",
-    "description": "WAMD TD/TP 3 to 5 API tests: authentication, product CRUD, ownership checks, orders with delivery details and rate limiting.",
+    "description": "WAMD TD/TP 3 to 5 API tests: authentication, product CRUD, ownership checks, orders with delivery details and rate limiting. Login is limited to 5 requests per 15 minutes per IP, so wait 15 minutes between full runs.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -47,57 +47,54 @@
       "name": "Auth",
       "item": [
         {
-          "name": "Register",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"test.user@example.com\",\n  \"password\": \"Test@123\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "register"
-              ]
-            }
-          },
+          "name": "Register a new user",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('newUserEmail', 'wamd.user.' + Date.now() + '@example.com');"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
                   "pm.test('status is 201', () => pm.response.to.have.status(201));",
-                  "const data = pm.response.json();",
-                  "pm.collectionVariables.set('token', data.token || '');"
+                  "const payload = pm.response.json();",
+                  "pm.test('JWT is returned', () => {",
+                  "  pm.expect(payload.token).to.be.a('string');",
+                  "  pm.expect(payload.token.split('.')).to.have.lengthOf(3);",
+                  "});",
+                  "pm.test('account is created with the user role', () => {",
+                  "  pm.expect(payload.user.email).to.eql(pm.collectionVariables.get('newUserEmail'));",
+                  "  pm.expect(payload.user.role).to.eql('user');",
+                  "  pm.expect(payload.user).to.not.have.property('passwordHash');",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Register second user",
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/json",
+                "type": "text"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Other User\",\n  \"email\": \"other.user@example.com\",\n  \"password\": \"Other@123\"\n}"
+              "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"{{newUserEmail}}\",\n  \"password\": \"Test@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/register",
@@ -111,32 +108,208 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Register with an existing email",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.token) pm.collectionVariables.set('secondToken', data.token);",
-                  "pm.test('status is 201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('duplicate email message is returned', () => {",
+                  "  pm.expect(pm.response.json().message).to.eql('Email already registered');",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Login",
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/json",
+                "type": "text"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@souqdz.dz\",\n  \"password\": \"Admin@123\"\n}"
+              "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"{{newUserEmail}}\",\n  \"password\": \"Test@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register a second user",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('secondUserEmail', 'wamd.buyer.' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const payload = pm.response.json();",
+                  "pm.collectionVariables.set('secondToken', payload.token || '');",
+                  "pm.test('buyer JWT is returned', () => pm.expect(payload.token).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Other User\",\n  \"email\": \"{{secondUserEmail}}\",\n  \"password\": \"Other@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register a seller",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('sellerEmail', 'wamd.seller.' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const payload = pm.response.json();",
+                  "pm.collectionVariables.set('sellerToken', payload.token || '');",
+                  "pm.test('seller JWT is returned', () => pm.expect(payload.token).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Seller\",\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"Seller@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login with valid credentials",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const payload = pm.response.json();",
+                  "pm.collectionVariables.set('token', payload.token || '');",
+                  "pm.test('JWT is returned after login', () => {",
+                  "  pm.expect(payload.token).to.be.a('string');",
+                  "  pm.expect(payload.token.split('.')).to.have.lengthOf(3);",
+                  "  pm.expect(payload.user.email).to.eql('admin@souqdz.dz');",
+                  "  pm.expect(payload.user.role).to.be.oneOf(['user', 'admin']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@souqdz.dz\",\n  \"password\": \"Admin@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/login",
@@ -150,32 +323,41 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Login with invalid credentials",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "const data = pm.response.json();",
-                  "pm.collectionVariables.set('token', data.token || '');"
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('invalid credentials message is returned', () => {",
+                  "  pm.expect(pm.response.json().message).to.eql('Invalid email or password');",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Login second user",
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/json",
+                "type": "text"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"other.user@example.com\",\n  \"password\": \"Other@123\"\n}"
+              "raw": "{\n  \"email\": \"admin@souqdz.dz\",\n  \"password\": \"WrongPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/login",
@@ -189,27 +371,82 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Login without body",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "const data = pm.response.json();",
-                  "pm.collectionVariables.set('secondToken', data.token || '');"
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('missing credentials message is returned', () => {",
+                  "  pm.expect(pm.response.json().message).to.eql('Email and password are required');",
+                  "});"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
         },
         {
-          "name": "Current user",
+          "name": "Get current user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const user = pm.response.json();",
+                  "pm.test('profile belongs to the logged in admin', () => {",
+                  "  pm.expect(user.email).to.eql('admin@souqdz.dz');",
+                  "  pm.expect(user.name).to.be.a('string');",
+                  "  pm.expect(user.role).to.be.oneOf(['user', 'admin']);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{token}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -224,54 +461,7 @@
               ]
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('role exists', () => pm.expect(pm.response.json().role).to.be.oneOf(['user', 'admin']));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Login without body",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "login"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
-                ]
-              }
-            }
-          ]
+          "response": []
         }
       ]
     },
@@ -280,8 +470,30 @@
       "item": [
         {
           "name": "List products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const products = pm.response.json();",
+                  "pm.test('returns an array of products', () => pm.expect(products).to.be.an('array'));",
+                  "if (products.length > 0) {",
+                  "  pm.collectionVariables.set('otherProductId', products[0]._id);",
+                  "  pm.test('products expose the required fields', () => {",
+                  "    ['name', 'description', 'price', 'category', 'imageUrl', 'stock'].forEach((field) => {",
+                  "      pm.expect(products[0]).to.have.property(field);",
+                  "    });",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/products",
               "host": [
@@ -293,37 +505,49 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Create a product",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "const products = pm.response.json();",
-                  "pm.test('returns an array', () => pm.expect(products).to.be.an('array'));",
-                  "if (products.length > 0) pm.collectionVariables.set('otherProductId', products[0]._id);"
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const product = pm.response.json();",
+                  "pm.collectionVariables.set('productId', product._id || '');",
+                  "pm.test('product id and owner are set', () => {",
+                  "  pm.expect(product._id).to.be.a('string');",
+                  "  pm.expect(product.owner).to.be.a('string');",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Create product",
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/json",
+                "type": "text"
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{token}}",
+                "type": "text"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Test Product\",\n  \"description\": \"Created from the SouqDZ Postman collection.\",\n  \"price\": 4500,\n  \"category\": \"Electronics\",\n  \"imageUrl\": \"https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp\",\n  \"stock\": 12\n}"
+              "raw": "{\n  \"name\": \"Postman Test Product\",\n  \"description\": \"Created from the SouqDZ Postman collection.\",\n  \"price\": 4500,\n  \"category\": \"Electronics\",\n  \"imageUrl\": \"https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp\",\n  \"stock\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/products",
@@ -336,24 +560,30 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Get a single product",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
                   "const product = pm.response.json();",
-                  "pm.collectionVariables.set('productId', product._id || '');",
-                  "pm.test('owner is set', () => pm.expect(product.owner).to.be.a('string'));"
+                  "pm.test('returns the created product', () => {",
+                  "  pm.expect(product.name).to.eql('Postman Test Product');",
+                  "  pm.expect(product.price).to.eql(4500);",
+                  "  pm.expect(product.stock).to.eql(12);",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Get product",
+          ],
           "request": {
             "method": "GET",
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/products/{{productId}}",
               "host": [
@@ -366,34 +596,49 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Update own product",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200 or 400', () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));"
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const product = pm.response.json();",
+                  "pm.test('changes are persisted', () => {",
+                  "  pm.expect(product.name).to.eql('Postman Test Product Updated');",
+                  "  pm.expect(product.price).to.eql(5000);",
+                  "  pm.expect(product.stock).to.eql(10);",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Update own product",
+          ],
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/json",
+                "type": "text"
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{token}}",
+                "type": "text"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Test Product Updated\",\n  \"description\": \"Updated from the SouqDZ Postman collection.\",\n  \"price\": 5000,\n  \"category\": \"Electronics\",\n  \"imageUrl\": \"https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp\",\n  \"stock\": 10\n}"
+              "raw": "{\n  \"name\": \"Postman Test Product Updated\",\n  \"description\": \"Updated from the SouqDZ Postman collection.\",\n  \"price\": 5000,\n  \"category\": \"Electronics\",\n  \"imageUrl\": \"https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp\",\n  \"stock\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/products/{{productId}}",
@@ -407,25 +652,83 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Reject invalid product data",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('validation message is returned', () => {",
+                  "  pm.expect(pm.response.json().message).to.include('Product name is required');",
+                  "});"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"description\": \"\",\n  \"price\": -10,\n  \"category\": \"\",\n  \"imageUrl\": \"\",\n  \"stock\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Delete own product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('deletion message is returned', () => {",
+                  "  pm.expect(pm.response.json().message).to.eql('Product deleted');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{token}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -440,16 +743,40 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Get deleted product (404)",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('not found message is returned', () => {",
+                  "  pm.expect(pm.response.json().message).to.eql('Product not found');",
+                  "});"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -457,61 +784,46 @@
       "name": "Orders",
       "item": [
         {
-          "name": "Login seller",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"seller@souqdz.dz\",\n  \"password\": \"Seller@123\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "login"
-              ]
-            }
-          },
+          "name": "Seller creates a product",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "const data = pm.response.json();",
-                  "pm.collectionVariables.set('sellerToken', data.token || '');"
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const product = pm.response.json();",
+                  "pm.collectionVariables.set('sellerProductId', product._id || '');",
+                  "pm.test('seller product is created with an owner', () => {",
+                  "  pm.expect(product.owner).to.be.a('string');",
+                  "  pm.expect(product.price).to.eql(2500);",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Seller creates a product",
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/json",
+                "type": "text"
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{sellerToken}}"
+                "value": "Bearer {{sellerToken}}",
+                "type": "text"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Order test product\",\n  \"description\": \"Created by the Postman order flow\",\n  \"price\": 2500,\n  \"category\": \"Electronics\",\n  \"imageUrl\": \"https://example.com/product.webp\",\n  \"stock\": 5\n}"
+              "raw": "{\n  \"name\": \"Order test product\",\n  \"description\": \"Created by the Postman order flow\",\n  \"price\": 2500,\n  \"category\": \"Electronics\",\n  \"imageUrl\": \"https://example.com/product.webp\",\n  \"stock\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/products",
@@ -524,36 +836,51 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Place an order with delivery details",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
                   "pm.test('status is 201', () => pm.response.to.have.status(201));",
-                  "const data = pm.response.json();",
-                  "pm.collectionVariables.set('sellerProductId', data._id || '');"
+                  "const payload = pm.response.json();",
+                  "pm.collectionVariables.set('orderId', payload.orders?.[0]?._id || '');",
+                  "pm.test('order is created with delivery details and total', () => {",
+                  "  pm.expect(payload.orders).to.be.an('array').with.lengthOf(1);",
+                  "  pm.expect(payload.orders[0].status).to.eql('pending');",
+                  "  pm.expect(payload.orders[0].delivery.fullName).to.eql('Other User');",
+                  "  pm.expect(payload.orders[0].total).to.eql(3400);",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Place order with delivery details",
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/json",
+                "type": "text"
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{secondToken}}"
+                "value": "Bearer {{secondToken}}",
+                "type": "text"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"items\": [{ \"productId\": \"{{sellerProductId}}\", \"qty\": 1 }],\n  \"delivery\": {\n    \"fullName\": \"Other User\",\n    \"phone\": \"0550 12 34 56\",\n    \"wilaya\": \"Alger\",\n    \"city\": \"Bab Ezzouar\",\n    \"address\": \"12 Rue des Oliviers\",\n    \"notes\": \"Call before delivery\"\n  }\n}"
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{sellerProductId}}\",\n      \"qty\": 1\n    }\n  ],\n  \"delivery\": {\n    \"fullName\": \"Other User\",\n    \"phone\": \"0550 12 34 56\",\n    \"wilaya\": \"Alger\",\n    \"city\": \"Bab Ezzouar\",\n    \"address\": \"12 Rue des Oliviers\",\n    \"notes\": \"Call before delivery\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/orders",
@@ -566,27 +893,35 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "My purchases",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
-                  "const data = pm.response.json();",
-                  "if (data.orders?.[0]?._id) pm.collectionVariables.set('orderId', data.orders[0]._id);"
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const orders = pm.response.json();",
+                  "const orderId = pm.collectionVariables.get('orderId');",
+                  "pm.test('buyer sees the new purchase with delivery details', () => {",
+                  "  const order = Array.isArray(orders) ? orders.find((item) => item._id === orderId) : null;",
+                  "  pm.expect(order, 'new order should be listed').to.be.an('object');",
+                  "  pm.expect(order.delivery.city).to.eql('Bab Ezzouar');",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "My purchases",
+          ],
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{secondToken}}"
+                "value": "Bearer {{secondToken}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -601,25 +936,41 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Requests received by the seller",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const orders = pm.response.json();",
+                  "const orderId = pm.collectionVariables.get('orderId');",
+                  "pm.test('seller receives the order with buyer delivery data', () => {",
+                  "  const order = Array.isArray(orders) ? orders.find((item) => item._id === orderId) : null;",
+                  "  pm.expect(order, 'new order should be listed for the seller').to.be.an('object');",
+                  "  pm.expect(order.delivery).to.include({",
+                  "    fullName: 'Other User',",
+                  "    phone: '0550 12 34 56',",
+                  "    wilaya: 'Alger',",
+                  "    city: 'Bab Ezzouar',",
+                  "  });",
+                  "  pm.expect(order.buyerEmail).to.eql(pm.collectionVariables.get('secondUserEmail'));",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Requests received by seller",
+          ],
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{sellerToken}}"
+                "value": "Bearer {{sellerToken}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -634,35 +985,46 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Seller confirms the order",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
                   "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('buyer delivery data is included', () => pm.expect(pm.response.json()[0]).to.have.property('delivery'));"
+                  "pm.test('order status is confirmed', () => {",
+                  "  pm.expect(pm.response.json().status).to.eql('confirmed');",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Seller confirms order",
+          ],
           "request": {
             "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/json",
+                "type": "text"
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{sellerToken}}"
+                "value": "Bearer {{sellerToken}}",
+                "type": "text"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"confirmed\"\n}"
+              "raw": "{\n  \"status\": \"confirmed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/orders/{{orderId}}/status",
@@ -677,34 +1039,46 @@
               ]
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "Another user cannot update the order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('ownership error message is returned', () => {",
+                  "  pm.expect(pm.response.json().message).to.eql('This order does not belong to you');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/json",
+                "type": "text"
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{secondToken}}"
+                "value": "Bearer {{secondToken}}",
+                "type": "text"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"shipped\"\n}"
+              "raw": "{\n  \"status\": \"shipped\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/orders/{{orderId}}/status",
@@ -719,16 +1093,7 @@
               ]
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
-                ]
-              }
-            }
-          ]
+          "response": []
         }
       ]
     },
@@ -736,18 +1101,38 @@
       "name": "Security checks",
       "item": [
         {
-          "name": "Create without token",
+          "name": "Create product without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('authentication message is returned', () => {",
+                  "  pm.expect(pm.response.json().message).to.eql('Authentication required');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/json",
+                "type": "text"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{}"
+              "raw": "{\n  \"name\": \"Postman Test Product\",\n  \"description\": \"Created from the SouqDZ Postman collection.\",\n  \"price\": 4500,\n  \"category\": \"Electronics\",\n  \"imageUrl\": \"https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp\",\n  \"stock\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/products",
@@ -760,25 +1145,31 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Request with an invalid token",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('invalid token message is returned', () => {",
+                  "  pm.expect(pm.response.json().message).to.eql('Invalid or expired token');",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Current user with OAuth token (optional)",
+          ],
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{oauthToken}}"
+                "value": "Bearer invalid.token.value",
+                "type": "text"
               }
             ],
             "url": {
@@ -793,54 +1184,27 @@
               ]
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('status is 200 with a valid OAuth token', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Invalid token",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer invalid.token.value"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "me"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "Invalid product id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('invalid id message is returned', () => {",
+                  "  pm.expect(pm.response.json().message).to.eql('Invalid product id');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/products/not-a-valid-id",
               "host": [
@@ -853,34 +1217,46 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Edit another user's product",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('ownership error message is returned', () => {",
+                  "  pm.expect(pm.response.json().message).to.eql('You can only edit products you published');",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Edit another user's product",
+          ],
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/json",
+                "type": "text"
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{secondToken}}"
+                "value": "Bearer {{secondToken}}",
+                "type": "text"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Should not work\"\n}"
+              "raw": "{\n  \"name\": \"Should not work\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/products/{{otherProductId}}",
@@ -894,30 +1270,96 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Current user with OAuth token (optional)",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                  "const oauthToken = (pm.variables.get('oauthToken') || '').trim();",
+                  "if (!oauthToken) {",
+                  "  pm.test.skip('optional OAuth request skipped because oauthToken is empty');",
+                  "} else {",
+                  "  pm.test('status is 200 with a valid OAuth token', () => pm.response.to.have.status(200));",
+                  "}"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{oauthToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": []
         },
         {
-          "name": "Rate limit login (run 6 times)",
+          "name": "Login rate limit 01 of 20",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('login429', 0);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/json",
+                "type": "text"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}"
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/login",
@@ -931,16 +1373,1102 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 02 of 20",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 401 before the limit and 429 after it', () => pm.expect(pm.response.code).to.be.oneOf([401, 429]));"
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 03 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 04 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 05 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 06 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 07 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 08 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 09 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 10 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 11 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 12 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 13 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 14 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 15 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 16 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 17 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 18 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 19 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login rate limit 20 of 20",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));",
+                  "if (code === 429) {",
+                  "  const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;",
+                  "  pm.collectionVariables.set('login429', blocked);",
+                  "  pm.test('login rate limit message is returned', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Too many login attempts');",
+                  "  });",
+                  "}",
+                  "const totalBlocked = Number(pm.collectionVariables.get('login429') || 0);",
+                  "pm.test('login endpoint returned 429 after repeated attempts', () => {",
+                  "  pm.expect(totalBlocked).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "General API rate limit (batched probe)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('first request is accepted before the general limit', () => pm.response.to.have.status(200));",
+                  "const productsUrl = pm.variables.replaceIn('{{baseUrl}}/api/products');",
+                  "const batchSize = 20;",
+                  "const maxRequests = 420;",
+                  "const targetBlocked = 5;",
+                  "let sent = 0;",
+                  "let allowed = 0;",
+                  "let blocked = 0;",
+                  "let blockedBody = null;",
+                  "function finish() {",
+                  "  pm.test('product endpoint returns 200 before the limit', () => {",
+                  "    pm.expect(allowed).to.be.above(0);",
+                  "  });",
+                  "  pm.test('product endpoint returns 429 after repeated requests', () => {",
+                  "    pm.expect(blocked).to.be.above(0);",
+                  "  });",
+                  "  pm.test('at least five requests are blocked by the general limiter', () => {",
+                  "    pm.expect(blocked).to.be.at.least(targetBlocked);",
+                  "  });",
+                  "  pm.test('general rate limit message is returned', () => {",
+                  "    pm.expect(blockedBody).to.have.property('message');",
+                  "    pm.expect(blockedBody.message).to.include('Too many requests');",
+                  "  });",
+                  "}",
+                  "function sendBatch() {",
+                  "  if (blocked >= targetBlocked || sent >= maxRequests) {",
+                  "    finish();",
+                  "    return;",
+                  "  }",
+                  "  const size = Math.min(batchSize, maxRequests - sent);",
+                  "  sent += size;",
+                  "  let done = 0;",
+                  "  for (let i = 0; i < size; i += 1) {",
+                  "    pm.sendRequest({ url: productsUrl, method: 'GET' }, (err, res) => {",
+                  "      if (!err && res) {",
+                  "        if (res.code === 429) {",
+                  "          blocked += 1;",
+                  "          if (!blockedBody) {",
+                  "            try {",
+                  "              blockedBody = res.json();",
+                  "            } catch (parseError) {",
+                  "              blockedBody = null;",
+                  "            }",
+                  "          }",
+                  "        } else if (res.code === 200) {",
+                  "          allowed += 1;",
+                  "        }",
+                  "      }",
+                  "      done += 1;",
+                  "      if (done === size) {",
+                  "        sendBatch();",
+                  "      }",
+                  "    });",
+                  "  }",
+                  "}",
+                  "sendBatch();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     }

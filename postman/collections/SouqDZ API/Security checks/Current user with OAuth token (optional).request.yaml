@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/me"
+method: GET
+headers:
+  Authorization: Bearer {{oauthToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      const oauthToken = (pm.variables.get('oauthToken') || '').trim();
+      if (!oauthToken) {
+        pm.test.skip('optional OAuth request skipped because oauthToken is empty');
+      } else {
+        pm.test('status is 200 with a valid OAuth token', () => pm.response.to.have.status(200));
+      }
+    language: text/javascript
+order: 5000

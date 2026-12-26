@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products/{{otherProductId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{secondToken}}
+body:
+  type: text
+  content: |-
+    {
+      "name": "Should not work"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 403', () => pm.response.to.have.status(403));
+      pm.test('ownership error message is returned', () => {
+        pm.expect(pm.response.json().message).to.eql('You can only edit products you published');
+      });
+    language: text/javascript
+order: 4000

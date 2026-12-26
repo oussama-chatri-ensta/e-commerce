@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/me"
+method: GET
+headers:
+  Authorization: Bearer invalid.token.value
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 401', () => pm.response.to.have.status(401));
+      pm.test('invalid token message is returned', () => {
+        pm.expect(pm.response.json().message).to.eql('Invalid or expired token');
+      });
+    language: text/javascript
+order: 2000

@@ -1,0 +1,39 @@
+$kind: http-request
+url: "{{baseUrl}}/api/orders"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{secondToken}}
+body:
+  type: text
+  content: |-
+    {
+      "items": [
+        {
+          "productId": "{{sellerProductId}}",
+          "qty": 1
+        }
+      ],
+      "delivery": {
+        "fullName": "Other User",
+        "phone": "0550 12 34 56",
+        "wilaya": "Alger",
+        "city": "Bab Ezzouar",
+        "address": "12 Rue des Oliviers",
+        "notes": "Call before delivery"
+      }
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      const payload = pm.response.json();
+      pm.collectionVariables.set('orderId', payload.orders?.[0]?._id || '');
+      pm.test('order is created with delivery details and total', () => {
+        pm.expect(payload.orders).to.be.an('array').with.lengthOf(1);
+        pm.expect(payload.orders[0].status).to.eql('pending');
+        pm.expect(payload.orders[0].delivery.fullName).to.eql('Other User');
+        pm.expect(payload.orders[0].total).to.eql(3400);
+      });
+    language: text/javascript
+order: 2000

@@ -1,0 +1,42 @@
+$kind: collection
+description: "WAMD TD/TP 3 to 5 API tests: authentication, product CRUD, ownership checks, orders with delivery details and rate limiting."
+variables:
+  - key: baseUrl
+    value: http://localhost:3000
+    disabled: false
+    secret: false
+  - key: token
+    value: ""
+    disabled: false
+    secret: false
+  - key: secondToken
+    value: ""
+    disabled: false
+    secret: false
+  - key: oauthToken
+    value: ""
+    disabled: false
+    secret: false
+  - key: productId
+    value: ""
+    disabled: false
+    secret: false
+  - key: otherProductId
+    value: ""
+    disabled: false
+    secret: false
+  - key: sellerToken
+    value: ""
+    disabled: false
+    secret: false
+  - key: orderId
+    value: ""
+    disabled: false
+    secret: false
+  - key: sellerProductId
+    value: ""
+    disabled: false
+    secret: false
+  - key: bearer_token_1bsn
+    secret: true
+    disabled: false

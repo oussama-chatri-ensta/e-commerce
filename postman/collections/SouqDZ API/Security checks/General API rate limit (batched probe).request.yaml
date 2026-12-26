@@ -1,0 +1,64 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('first request is accepted before the general limit', () => pm.response.to.have.status(200));
+      const productsUrl = pm.variables.replaceIn('{{baseUrl}}/api/products');
+      const batchSize = 20;
+      const maxRequests = 420;
+      const targetBlocked = 5;
+      let sent = 0;
+      let allowed = 0;
+      let blocked = 0;
+      let blockedBody = null;
+      function finish() {
+        pm.test('product endpoint returns 200 before the limit', () => {
+          pm.expect(allowed).to.be.above(0);
+        });
+        pm.test('product endpoint returns 429 after repeated requests', () => {
+          pm.expect(blocked).to.be.above(0);
+        });
+        pm.test('at least five requests are blocked by the general limiter', () => {
+          pm.expect(blocked).to.be.at.least(targetBlocked);
+        });
+        pm.test('general rate limit message is returned', () => {
+          pm.expect(blockedBody).to.have.property('message');
+          pm.expect(blockedBody.message).to.include('Too many requests');
+        });
+      }
+      function sendBatch() {
+        if (blocked >= targetBlocked || sent >= maxRequests) {
+          finish();
+          return;
+        }
+        const size = Math.min(batchSize, maxRequests - sent);
+        sent += size;
+        let done = 0;
+        for (let i = 0; i < size; i += 1) {
+          pm.sendRequest({ url: productsUrl, method: 'GET' }, (err, res) => {
+            if (!err && res) {
+              if (res.code === 429) {
+                blocked += 1;
+                if (!blockedBody) {
+                  try {
+                    blockedBody = res.json();
+                  } catch (parseError) {
+                    blockedBody = null;
+                  }
+                }
+              } else if (res.code === 200) {
+                allowed += 1;
+              }
+            }
+            done += 1;
+            if (done === size) {
+              sendBatch();
+            }
+          });
+        }
+      }
+      sendBatch();
+    language: text/javascript
+order: 26000

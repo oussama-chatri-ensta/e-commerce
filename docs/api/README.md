@@ -1,26 +1,32 @@
-# API screenshots checklist
+# API test evidence
 
-Take these screenshots in Postman or Thunder Client before submitting TD 3.
+The collection is [`postman/SouqDZ.postman_collection.json`](../postman/SouqDZ.postman_collection.json). It was run with Newman against the deployed API (`https://e-commerce-0y7x.onrender.com/api`).
 
-1. Register a new user: request body and `201` response containing the JWT.
-2. Register with the same email: `409 Conflict`.
-3. Login with valid credentials: `200` response containing the JWT.
-4. Login with a wrong password: `401 Unauthorized`.
-5. `GET /api/products`: `200` response with the product list.
-6. `GET /api/products/:id`: `200` response.
-7. `POST /api/products` with a valid token: `201 Created`.
-8. `PUT /api/products/:id` with the owner token: `200 OK`.
-9. `DELETE /api/products/:id` with the owner token: `200 OK`.
-10. `POST /api/products` without a token: `401 Unauthorized`.
-11. Protected request with an invalid token: `401 Unauthorized`.
-12. `GET /api/products/not-a-valid-id`: `400 Bad Request`.
-13. Login as a second user and try to edit the first user's product: `403 Forbidden`.
-14. Place an order with name, phone, wilaya, city and address: `201 Created` with the split order list.
-15. `GET /api/orders/mine` as the buyer: `200 OK` with the purchase and delivery details.
-16. `GET /api/orders/seller` as the seller: `200 OK` with the request, buyer contact and delivery address.
-17. `PATCH /api/orders/:id/status` with the seller token: `200 OK` and the new status.
-18. Try the same status update with another user's token: `403 Forbidden`.
-19. Send six login requests: the response changes to `429 Too Many Requests`.
-20. Optional OAuth2 request: call `GET /api/auth/me` with an access token from the configured provider and capture the `200` response.
+Last run: 247 requests, 0 failed, 88 assertions passed, 1 optional OAuth2 request skipped (no provider configured).
 
-Save the images in this folder with names such as `01-register-201.png`.
+## Files in `postman-runs/`
+
+| File | Content |
+| --- | --- |
+| `newman-report.html` | Full Newman HTML report |
+| `newman-run.log` | Newman console output |
+| `01-report-summary.png` | Run summary |
+| `02-auth-folder.png` | Auth folder results |
+| `03-register-duplicate-409.png` | Duplicate email returns `409` |
+| `04-products-orders-folders.png` | Products and Orders folders |
+| `05-security-checks.png` | Security checks folder |
+| `06-login-rate-limit-429.png` | Login rate limit returns `429` |
+| `07-login-rate-limit-429-body-tests.png` | Login rate limit body assertions |
+| `08-general-rate-limit-probe.png` | General API rate limit |
+| `09-skipped-optional-oauth.png` | Optional OAuth2 request skipped |
+| `10-order-delivery-response.png` | Order placed with delivery details |
+| `11-deleted-product-404.png` | Deleted product returns `404` |
+| `postman-desktop-previous-run/` | Earlier Postman desktop screenshots, kept for reference |
+
+## Reproduce the run
+
+```bash
+npx newman run postman/SouqDZ.postman_collection.json --env-var baseUrl=http://localhost:3000
+```
+
+Run the folders in this order: **Auth → Products → Orders → Security checks**.

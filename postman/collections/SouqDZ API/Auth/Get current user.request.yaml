@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/me"
+method: GET
+headers:
+  Authorization: Bearer {{token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      const user = pm.response.json();
+      pm.test('profile belongs to the logged in admin', () => {
+        pm.expect(user.email).to.eql('admin@souqdz.dz');
+        pm.expect(user.name).to.be.a('string');
+        pm.expect(user.role).to.be.oneOf(['user', 'admin']);
+      });
+    language: text/javascript
+order: 8000

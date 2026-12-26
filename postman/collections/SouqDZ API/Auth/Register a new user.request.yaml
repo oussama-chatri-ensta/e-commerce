@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Test User",
+      "email": "{{newUserEmail}}",
+      "password": "Test@123"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set('newUserEmail', 'wamd.user.' + Date.now() + '@example.com');
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      const payload = pm.response.json();
+      pm.test('JWT is returned', () => {
+        pm.expect(payload.token).to.be.a('string');
+        pm.expect(payload.token.split('.')).to.have.lengthOf(3);
+      });
+      pm.test('account is created with the user role', () => {
+        pm.expect(payload.user.email).to.eql(pm.collectionVariables.get('newUserEmail'));
+        pm.expect(payload.user.role).to.eql('user');
+        pm.expect(payload.user).to.not.have.property('passwordHash');
+      });
+    language: text/javascript
+order: 1000

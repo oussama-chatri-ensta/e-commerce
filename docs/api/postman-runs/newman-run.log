@@ -1,0 +1,457 @@
+newman
+
+SouqDZ API
+
+□ Auth
+└ Register a new user
+  POST https://e-commerce-0y7x.onrender.com/api/auth/register [201 Created, 824B, 2.1s]
+  √  status is 201
+  √  JWT is returned
+  √  account is created with the user role
+
+└ Register with an existing email
+  POST https://e-commerce-0y7x.onrender.com/api/auth/register [409 Conflict, 557B, 517ms]
+  √  status is 409
+  √  duplicate email message is returned
+
+└ Register a second user
+  POST https://e-commerce-0y7x.onrender.com/api/auth/register [201 Created, 826B, 1136ms]
+  √  status is 201
+  √  buyer JWT is returned
+
+└ Register a seller
+  POST https://e-commerce-0y7x.onrender.com/api/auth/register [201 Created, 828B, 1260ms]
+  √  status is 201
+  √  seller JWT is returned
+
+└ Login with valid credentials
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [200 OK, 790B, 1058ms]
+  √  status is 200
+  √  JWT is returned after login
+
+└ Login with invalid credentials
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [401 Unauthorized, 557B, 1027ms]
+  √  status is 401
+  √  invalid credentials message is returned
+
+└ Login without body
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [400 Bad Request, 562B, 418ms]
+  √  status is 400
+  √  missing credentials message is returned
+
+└ Get current user
+  GET https://e-commerce-0y7x.onrender.com/api/auth/me [200 OK, 601B, 724ms]
+  √  status is 200
+  √  profile belongs to the logged in admin
+
+□ Products
+└ List products
+  GET https://e-commerce-0y7x.onrender.com/api/products [200 OK, 110.69kB, 1140ms]
+  √  status is 200
+  √  returns an array of products
+  √  products expose the required fields
+
+└ Create a product
+  POST https://e-commerce-0y7x.onrender.com/api/products [201 Created, 909B, 1145ms]
+  √  status is 201
+  √  product id and owner are set
+
+└ Get a single product
+  GET https://e-commerce-0y7x.onrender.com/api/products/6b2fead19d6aefd048f1778c [200 OK, 904B, 639ms]
+  √  status is 200
+  √  returns the created product
+
+└ Update own product
+  PUT https://e-commerce-0y7x.onrender.com/api/products/6b2fead19d6aefd048f1778c [200 OK, 912B, 1667ms]
+  √  status is 200
+  √  changes are persisted
+
+└ Reject invalid product data
+  POST https://e-commerce-0y7x.onrender.com/api/products [400 Bad Request, 682B, 613ms]
+  √  status is 400
+  √  validation message is returned
+
+└ Delete own product
+  DELETE https://e-commerce-0y7x.onrender.com/api/products/6b2fead19d6aefd048f1778c [200 OK, 542B, 710ms]
+  √  status is 200
+  √  deletion message is returned
+
+└ Get deleted product (404)
+  GET https://e-commerce-0y7x.onrender.com/api/products/6b2fead19d6aefd048f1778c [404 Not Found, 551B, 643ms]
+  √  status is 404
+  √  not found message is returned
+
+□ Orders
+└ Seller creates a product
+  POST https://e-commerce-0y7x.onrender.com/api/products [201 Created, 847B, 698ms]
+  √  status is 201
+  √  seller product is created with an owner
+
+└ Place an order with delivery details
+  POST https://e-commerce-0y7x.onrender.com/api/orders [201 Created, 1.22kB, 990ms]
+  √  status is 201
+  √  order is created with delivery details and total
+
+└ My purchases
+  GET https://e-commerce-0y7x.onrender.com/api/orders/mine [200 OK, 1.22kB, 1024ms]
+  √  status is 200
+  √  buyer sees the new purchase with delivery details
+
+└ Requests received by the seller
+  GET https://e-commerce-0y7x.onrender.com/api/orders/seller [200 OK, 1.22kB, 932ms]
+  √  status is 200
+  √  seller receives the order with buyer delivery data
+
+└ Seller confirms the order
+  PATCH https://e-commerce-0y7x.onrender.com/api/orders/6b2fead89d6aefd048f17790/status [200 OK, 1.19kB, 836ms]
+  √  status is 200
+  √  order status is confirmed
+
+└ Another user cannot update the order
+  PATCH https://e-commerce-0y7x.onrender.com/api/orders/6b2fead89d6aefd048f17790/status [403 Forbidden, 567B, 835ms]
+  √  status is 403
+  √  ownership error message is returned
+
+□ Security checks
+└ Create product without token
+  POST https://e-commerce-0y7x.onrender.com/api/products [401 Unauthorized, 560B, 566ms]
+  √  status is 401
+  √  authentication message is returned
+
+└ Request with an invalid token
+  GET https://e-commerce-0y7x.onrender.com/api/auth/me [401 Unauthorized, 561B, 1558ms]
+  √  status is 401
+  √  invalid token message is returned
+
+└ Invalid product id
+  GET https://e-commerce-0y7x.onrender.com/api/products/not-a-valid-id [400 Bad Request, 554B, 482ms]
+  √  status is 400
+  √  invalid id message is returned
+
+└ Edit another user's product
+  PUT https://e-commerce-0y7x.onrender.com/api/products/6b2fe1349a3ffa763cb5bfd9 [403 Forbidden, 574B, 739ms]
+  √  status is 403
+  √  ownership error message is returned
+
+└ Current user with OAuth token (optional)
+  GET https://e-commerce-0y7x.onrender.com/api/auth/me [401 Unauthorized, 560B, 626ms]
+  -  [skipped] optional OAuth request skipped because oauthToken is empty
+
+└ Login rate limit 01 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [401 Unauthorized, 557B, 625ms]
+  √  status is 401 or 429
+
+└ Login rate limit 02 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [401 Unauthorized, 557B, 619ms]
+  √  status is 401 or 429
+
+└ Login rate limit 03 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [401 Unauthorized, 557B, 722ms]
+  √  status is 401 or 429
+
+└ Login rate limit 04 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [401 Unauthorized, 557B, 515ms]
+  √  status is 401 or 429
+
+└ Login rate limit 05 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [401 Unauthorized, 557B, 722ms]
+  √  status is 401 or 429
+
+└ Login rate limit 06 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [401 Unauthorized, 557B, 631ms]
+  √  status is 401 or 429
+
+└ Login rate limit 07 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [401 Unauthorized, 557B, 501ms]
+  √  status is 401 or 429
+
+└ Login rate limit 08 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [401 Unauthorized, 557B, 555ms]
+  √  status is 401 or 429
+
+└ Login rate limit 09 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [401 Unauthorized, 557B, 1187ms]
+  √  status is 401 or 429
+
+└ Login rate limit 10 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [429 Too Many Requests, 602B, 595ms]
+  √  status is 401 or 429
+  √  login rate limit message is returned
+
+└ Login rate limit 11 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [429 Too Many Requests, 602B, 516ms]
+  √  status is 401 or 429
+  √  login rate limit message is returned
+
+└ Login rate limit 12 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [429 Too Many Requests, 602B, 530ms]
+  √  status is 401 or 429
+  √  login rate limit message is returned
+
+└ Login rate limit 13 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [429 Too Many Requests, 602B, 274ms]
+  √  status is 401 or 429
+  √  login rate limit message is returned
+
+└ Login rate limit 14 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [429 Too Many Requests, 602B, 306ms]
+  √  status is 401 or 429
+  √  login rate limit message is returned
+
+└ Login rate limit 15 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [429 Too Many Requests, 602B, 307ms]
+  √  status is 401 or 429
+  √  login rate limit message is returned
+
+└ Login rate limit 16 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [401 Unauthorized, 557B, 595ms]
+  √  status is 401 or 429
+
+└ Login rate limit 17 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [429 Too Many Requests, 602B, 311ms]
+  √  status is 401 or 429
+  √  login rate limit message is returned
+
+└ Login rate limit 18 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [429 Too Many Requests, 602B, 363ms]
+  √  status is 401 or 429
+  √  login rate limit message is returned
+
+└ Login rate limit 19 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [429 Too Many Requests, 602B, 343ms]
+  √  status is 401 or 429
+  √  login rate limit message is returned
+
+└ Login rate limit 20 of 20
+  POST https://e-commerce-0y7x.onrender.com/api/auth/login [429 Too Many Requests, 602B, 439ms]
+  √  status is 401 or 429
+  √  login rate limit message is returned
+  √  login endpoint returned 429 after repeated attempts
+
+└ General API rate limit (batched probe)
+  GET https://e-commerce-0y7x.onrender.com/api/products [200 OK, 111.02kB, 1158ms]
+  √  first request is accepted before the general limit
+  GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products [200 OK, 111.02kB, 779ms]
+[200 OK, 111.02kB, 1332ms]
+[200 OK, 111.02kB, 2.2s]
+[200 OK, 111.02kB, 2.4s]
+[200 OK, 111.02kB, 2.5s]
+[200 OK, 111.02kB, 2.7s]
+[200 OK, 111.02kB, 2.9s]
+[200 OK, 111.02kB, 3s]
+[200 OK, 111.02kB, 3.1s]
+[200 OK, 111.02kB, 3.2s]
+[200 OK, 111.02kB, 3.9s]
+[200 OK, 111.02kB, 4s]
+[200 OK, 111.02kB, 4.3s]
+[200 OK, 111.02kB, 4.4s]
+[200 OK, 111.02kB, 4.5s]
+[200 OK, 111.02kB, 4.7s]
+[200 OK, 111.02kB, 4.8s]
+[200 OK, 111.02kB, 4.9s]
+[200 OK, 111.02kB, 5.1s]
+[200 OK, 111.02kB, 5.4s]
+  GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products [200 OK, 111.02kB, 1417ms]
+[200 OK, 111.02kB, 1497ms]
+[200 OK, 111.02kB, 1659ms]
+[200 OK, 111.02kB, 2s]
+[200 OK, 111.02kB, 2.1s]
+[200 OK, 111.02kB, 2.4s]
+[200 OK, 111.02kB, 2.5s]
+[200 OK, 111.02kB, 2.6s]
+[200 OK, 111.02kB, 3s]
+[200 OK, 111.02kB, 3s]
+[200 OK, 111.02kB, 3.3s]
+[200 OK, 111.02kB, 3.4s]
+[200 OK, 111.02kB, 3.7s]
+[200 OK, 111.02kB, 3.8s]
+[200 OK, 111.02kB, 4s]
+[200 OK, 111.02kB, 4.2s]
+[200 OK, 111.02kB, 4.5s]
+[200 OK, 111.02kB, 4.7s]
+[200 OK, 111.02kB, 5.1s]
+[200 OK, 111.02kB, 5.2s]
+  GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products [200 OK, 111.02kB, 1133ms]
+[200 OK, 111.02kB, 1421ms]
+[200 OK, 111.02kB, 1839ms]
+[200 OK, 111.02kB, 1990ms]
+[200 OK, 111.02kB, 2.2s]
+[200 OK, 111.02kB, 2.4s]
+[200 OK, 111.02kB, 2.5s]
+[200 OK, 111.02kB, 2.6s]
+[200 OK, 111.02kB, 3.2s]
+[200 OK, 111.02kB, 3.4s]
+[200 OK, 111.02kB, 3.5s]
+[200 OK, 111.02kB, 3.6s]
+[200 OK, 111.02kB, 4s]
+[200 OK, 111.02kB, 4s]
+[200 OK, 111.02kB, 4.2s]
+[200 OK, 111.02kB, 4.3s]
+[200 OK, 111.02kB, 4.4s]
+[200 OK, 111.02kB, 4.6s]
+[200 OK, 111.02kB, 4.7s]
+[200 OK, 111.02kB, 4.8s]
+  GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products [200 OK, 111.02kB, 1135ms]
+[200 OK, 111.02kB, 1370ms]
+[200 OK, 111.02kB, 1487ms]
+[200 OK, 111.02kB, 1766ms]
+[200 OK, 111.02kB, 1840ms]
+[200 OK, 111.02kB, 1940ms]
+[200 OK, 111.02kB, 2.1s]
+[200 OK, 111.02kB, 2.3s]
+[200 OK, 111.02kB, 2.4s]
+[200 OK, 111.02kB, 2.5s]
+[200 OK, 111.02kB, 2.7s]
+[200 OK, 111.02kB, 2.8s]
+[200 OK, 111.02kB, 3.1s]
+[200 OK, 111.02kB, 3.3s]
+[200 OK, 111.02kB, 3.5s]
+[200 OK, 111.02kB, 3.6s]
+[200 OK, 111.02kB, 3.7s]
+[200 OK, 111.02kB, 3.9s]
+[200 OK, 111.02kB, 4.3s]
+[200 OK, 111.02kB, 4.4s]
+  GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products [200 OK, 111.02kB, 1205ms]
+[200 OK, 111.02kB, 1278ms]
+[200 OK, 111.02kB, 1955ms]
+[200 OK, 111.02kB, 2s]
+[200 OK, 111.02kB, 2.2s]
+[200 OK, 111.02kB, 2.2s]
+[200 OK, 111.02kB, 2.4s]
+[200 OK, 111.02kB, 2.5s]
+[200 OK, 111.02kB, 2.6s]
+[200 OK, 111.02kB, 2.7s]
+[200 OK, 111.02kB, 2.9s]
+[200 OK, 111.02kB, 3s]
+[200 OK, 111.02kB, 3.1s]
+[200 OK, 111.02kB, 3.2s]
+[200 OK, 111.02kB, 3.3s]
+[200 OK, 111.02kB, 3.4s]
+[200 OK, 111.02kB, 3.5s]
+[200 OK, 111.02kB, 3.6s]
+[200 OK, 111.02kB, 3.7s]
+[200 OK, 111.02kB, 3.8s]
+  GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products [200 OK, 111.02kB, 1194ms]
+[200 OK, 111.02kB, 1358ms]
+[200 OK, 111.02kB, 1538ms]
+[200 OK, 111.02kB, 1628ms]
+[200 OK, 111.02kB, 1863ms]
+[200 OK, 111.02kB, 1943ms]
+[200 OK, 111.02kB, 2s]
+[200 OK, 111.02kB, 2.1s]
+[200 OK, 111.02kB, 2.2s]
+[200 OK, 111.02kB, 2.4s]
+[200 OK, 111.02kB, 2.5s]
+[200 OK, 111.02kB, 2.5s]
+[200 OK, 111.02kB, 2.8s]
+[200 OK, 111.02kB, 2.9s]
+[200 OK, 111.02kB, 3.1s]
+[200 OK, 111.02kB, 3.2s]
+[200 OK, 111.02kB, 3.3s]
+[200 OK, 111.02kB, 3.3s]
+[200 OK, 111.02kB, 3.4s]
+[200 OK, 111.02kB, 3.6s]
+  GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products [200 OK, 111.02kB, 1353ms]
+[200 OK, 111.02kB, 1409ms]
+[200 OK, 111.02kB, 1529ms]
+[200 OK, 111.02kB, 1668ms]
+[200 OK, 111.02kB, 1951ms]
+[200 OK, 111.02kB, 1983ms]
+[200 OK, 111.02kB, 2.2s]
+[200 OK, 111.02kB, 2.4s]
+[200 OK, 111.02kB, 2.7s]
+[200 OK, 111.02kB, 2.8s]
+[200 OK, 111.02kB, 3.2s]
+[200 OK, 111.02kB, 3.3s]
+[200 OK, 111.02kB, 3.5s]
+[200 OK, 111.02kB, 3.5s]
+[200 OK, 111.02kB, 3.6s]
+[200 OK, 111.02kB, 3.7s]
+[200 OK, 111.02kB, 3.9s]
+[200 OK, 111.02kB, 4s]
+[200 OK, 111.02kB, 4.1s]
+[200 OK, 111.02kB, 4.2s]
+  GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products [200 OK, 111.02kB, 1978ms]
+[200 OK, 111.02kB, 2.1s]
+[200 OK, 111.02kB, 2.1s]
+[200 OK, 111.02kB, 2.4s]
+[200 OK, 111.02kB, 2.6s]
+[200 OK, 111.02kB, 2.7s]
+[200 OK, 111.02kB, 2.9s]
+[200 OK, 111.02kB, 3.1s]
+[200 OK, 111.02kB, 3.2s]
+[200 OK, 111.02kB, 3.4s]
+[200 OK, 111.02kB, 3.6s]
+[200 OK, 111.02kB, 3.8s]
+[200 OK, 111.02kB, 3.9s]
+[200 OK, 111.02kB, 4s]
+[200 OK, 111.02kB, 4.5s]
+[200 OK, 111.02kB, 4.5s]
+[200 OK, 111.02kB, 4.6s]
+[200 OK, 111.02kB, 4.7s]
+[200 OK, 111.02kB, 4.8s]
+[200 OK, 111.02kB, 4.9s]
+  GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products [429 Too Many Requests, 600B, 401ms]
+[429 Too Many Requests, 600B, 404ms]
+[200 OK, 111.02kB, 1405ms]
+[200 OK, 111.02kB, 1979ms]
+[200 OK, 111.02kB, 2.1s]
+[200 OK, 111.02kB, 2.3s]
+[200 OK, 111.02kB, 2.4s]
+[200 OK, 111.02kB, 2.5s]
+[200 OK, 111.02kB, 2.6s]
+[200 OK, 111.02kB, 2.7s]
+[200 OK, 111.02kB, 2.8s]
+[200 OK, 111.02kB, 2.9s]
+[200 OK, 111.02kB, 3s]
+[200 OK, 111.02kB, 3.2s]
+[200 OK, 111.02kB, 3.3s]
+[200 OK, 111.02kB, 3.4s]
+[200 OK, 111.02kB, 3.6s]
+[200 OK, 111.02kB, 3.7s]
+[200 OK, 111.02kB, 3.8s]
+[200 OK, 111.02kB, 3.9s]
+  GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products   GET https://e-commerce-0y7x.onrender.com/api/products [429 Too Many Requests, 600B, 314ms]
+[429 Too Many Requests, 600B, 315ms]
+[429 Too Many Requests, 600B, 316ms]
+[429 Too Many Requests, 600B, 321ms]
+[429 Too Many Requests, 600B, 323ms]
+[429 Too Many Requests, 600B, 325ms]
+[429 Too Many Requests, 600B, 335ms]
+[429 Too Many Requests, 600B, 337ms]
+[429 Too Many Requests, 600B, 333ms]
+[429 Too Many Requests, 600B, 343ms]
+[200 OK, 111.02kB, 1058ms]
+[200 OK, 111.02kB, 1251ms]
+[200 OK, 111.02kB, 1464ms]
+[200 OK, 111.02kB, 1776ms]
+[200 OK, 111.02kB, 1858ms]
+[200 OK, 111.02kB, 2s]
+[200 OK, 111.02kB, 2.1s]
+[200 OK, 111.02kB, 2.4s]
+[200 OK, 111.02kB, 2.5s]
+[200 OK, 111.02kB, 2.6s]
+  √  product endpoint returns 200 before the limit
+  √  product endpoint returns 429 after repeated requests
+  √  at least five requests are blocked by the general limiter
+  √  general rate limit message is returned
+
+┌─────────────────────────┬────────────────────┬────────────────────┐
+│                         │           executed │             failed │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│              iterations │                  1 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│                requests │                247 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│            test-scripts │                 47 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│      prerequest-scripts │                  4 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│              assertions │                 89 │                  0 │
+├─────────────────────────┴────────────────────┴────────────────────┤
+│ total run duration: 1m 24.5s                                      │
+├───────────────────────────────────────────────────────────────────┤
+│ total data received: 21MB (approx)                                │
+├───────────────────────────────────────────────────────────────────┤
+│ average response time: 2.4s [min: 274ms, max: 5.4s, s.d.: 1361ms] │
+└───────────────────────────────────────────────────────────────────┘

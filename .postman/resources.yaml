@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: 2004befd-6d33-4f68-8b1a-5f9ea768670f
+
+cloudResources:
+  collections:
+    ../postman/collections/SouqDZ API: 1124c9d9-007d-4315-a6ff-da31536fa55d
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

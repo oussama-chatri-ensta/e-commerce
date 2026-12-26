@@ -83,7 +83,7 @@ TD 3 keeps real order processing outside its minimum scope. The checkout, order 
 │   │   └── utils/              # Price format and product helpers
 │   └── README.md
 ├── postman/                    # Postman collection for API testing
-├── docs/api/                   # API screenshot checklist
+├── docs/api/                   # API test evidence (Newman report, log, screenshots)
 ├── src/                        # React web frontend
 │   ├── api/                    # Fetch API client
 │   ├── assets/                 # Logo used by the interface
@@ -333,23 +333,17 @@ Use the computer's LAN address when testing with Expo Go on a phone.
 
 ## API testing
 
-Import [`postman/SouqDZ.postman_collection.json`](./postman/SouqDZ.postman_collection.json) into Postman or Thunder Client. The collection covers registration, login, current profile, product CRUD, order placement with delivery details, buyer purchases, seller requests, order status permissions, missing token, invalid token, invalid product id and repeated login requests for rate limiting.
+Import [`postman/SouqDZ.postman_collection.json`](./postman/SouqDZ.postman_collection.json) into Postman, or run it with Newman from the repository root:
 
-Run the folders in this order: **Auth → Products → Orders → Security checks**. Test scripts save the tokens and ids into collection variables, so requests do not need manual copying. `baseUrl` is already `http://localhost:3000`. The registration requests use fixed emails, so after the first run use a different email or the matching Login request.
+```bash
+npx newman run postman/SouqDZ.postman_collection.json --env-var baseUrl=http://localhost:3000
+```
 
-Tests to demonstrate:
+The collection covers registration, login, current profile, product CRUD, order placement with delivery details, buyer purchases, seller requests, order status permissions, missing token, invalid token, invalid product id, general rate limiting and repeated login requests for the rate limit.
 
-1. Register a new user and receive a JWT.
-2. Register again with the same email and receive `409`.
-3. Login with valid and invalid credentials.
-4. Create, update and delete a product with a valid token.
-5. Try a protected request without a token and with an invalid token; both return `401`.
-6. Try to edit another user's product; the server returns `403`.
-7. Place an order with phone, wilaya and address; receive `201`.
-8. Read the purchase as the buyer and the request as the seller; only the seller sees it under requests.
-9. Try to update another seller's order; the server returns `403`.
-10. Send repeated login requests; after five attempts the server returns `429`.
-11. Test the optional OAuth2 flow with the configured provider.
+Run the folders in this order: **Auth → Products → Orders → Security checks**. Test scripts save the tokens and ids into collection variables, and the registration requests use timestamped emails, so the collection can be run again without editing it. `baseUrl` defaults to `http://localhost:3000`; pass the deployed URL to test the live API.
+
+The last run against the deployed API is saved in [`docs/api/postman-runs/`](./docs/api/postman-runs): 247 requests, 0 failed, 88 assertions passed and the optional OAuth2 request skipped (no provider configured). The folder contains the HTML report (`newman-report.html`), the run log (`newman-run.log`) and screenshots of the report and responses (auth, duplicate email `409`, products, orders, security checks, `429` login rate limit, deleted product `404`, etc.).
 
 ## Testing the application
 
@@ -382,25 +376,25 @@ Tests to demonstrate:
 
 ## Screenshots
 
-Web screenshots are in [`screenshots/`](./screenshots). Mobile screenshots are in [`mobile/screenshots/`](./mobile/screenshots).
-
-The TD 3 deliverable still needs Postman/Thunder Client screenshots showing the API calls, authentication results, `403` ownership test and `429` rate-limit response. Save them in `docs/api/` before submitting. The mobile client uses the deployed API URL by default, so redeploy the updated backend before testing the mobile app against it.
+- Web application: [`screenshots/`](./screenshots)
+- Mobile application (React Native / Expo): [`mobile/screenshots/`](./mobile/screenshots) — product list, product details, cart, account, login and register
+- API test run: [`docs/api/postman-runs/`](./docs/api/postman-runs) — Newman report, log and screenshots of the Postman/Newman run
 
 ## Deliverables checklist
 
 | Deliverable | Status |
 | --- | --- |
-| GitHub repository | Present |
+| GitHub repository | https://github.com/oussama-chatri-ensta/e-commerce |
 | README with student name, description, technologies | Done |
 | Main React components and Redux state documented | Done |
 | Database models and API endpoints documented | Done |
 | Orders with delivery details and seller requests | Done as an extension beyond the TD minimum |
 | JWT mechanism and environment setup documented | Done |
 | Web screenshots | Done |
-| Mobile screenshots | Done |
-| Postman/Thunder Client collection | Done |
-| Postman/Thunder Client screenshots | To capture |
-| Live deployment (optional) | Web API is deployable; update the mobile API URL after redeploying |
+| Mobile screenshots (TP5) | Done |
+| Postman collection | Done |
+| Postman/Newman run report, log and screenshots | Done (`docs/api/postman-runs/`) |
+| Live deployment | API deployed at `https://e-commerce-0y7x.onrender.com/api`, used by default in `mobile/src/api/client.js` |
 
 ## Important security note
 

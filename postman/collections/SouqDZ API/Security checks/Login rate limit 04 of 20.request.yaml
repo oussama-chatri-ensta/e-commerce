@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "wrong@example.com",
+      "password": "wrong-password"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const code = pm.response.code;
+      pm.test('status is 401 or 429', () => pm.expect(code).to.be.oneOf([401, 429]));
+      if (code === 429) {
+        const blocked = Number(pm.collectionVariables.get('login429') || 0) + 1;
+        pm.collectionVariables.set('login429', blocked);
+        pm.test('login rate limit message is returned', () => {
+          pm.expect(pm.response.json().message).to.include('Too many login attempts');
+        });
+      }
+    language: text/javascript
+order: 9000

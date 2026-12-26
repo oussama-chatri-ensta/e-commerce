@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      const products = pm.response.json();
+      pm.test('returns an array of products', () => pm.expect(products).to.be.an('array'));
+      if (products.length > 0) {
+        pm.collectionVariables.set('otherProductId', products[0]._id);
+        pm.test('products expose the required fields', () => {
+          ['name', 'description', 'price', 'category', 'imageUrl', 'stock'].forEach((field) => {
+            pm.expect(products[0]).to.have.property(field);
+          });
+        });
+      }
+    language: text/javascript
+order: 1000

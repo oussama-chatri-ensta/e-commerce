@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "name": "",
+      "description": "",
+      "price": -10,
+      "category": "",
+      "imageUrl": "",
+      "stock": -1
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 400', () => pm.response.to.have.status(400));
+      pm.test('validation message is returned', () => {
+        pm.expect(pm.response.json().message).to.include('Product name is required');
+      });
+    language: text/javascript
+order: 5000

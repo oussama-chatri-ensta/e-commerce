@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/orders/mine"
+method: GET
+headers:
+  Authorization: Bearer {{secondToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      const orders = pm.response.json();
+      const orderId = pm.collectionVariables.get('orderId');
+      pm.test('buyer sees the new purchase with delivery details', () => {
+        const order = Array.isArray(orders) ? orders.find((item) => item._id === orderId) : null;
+        pm.expect(order, 'new order should be listed').to.be.an('object');
+        pm.expect(order.delivery.city).to.eql('Bab Ezzouar');
+      });
+    language: text/javascript
+order: 3000
